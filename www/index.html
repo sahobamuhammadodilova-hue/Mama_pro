@@ -195,6 +195,7 @@ function addDays(ds,n){const a=ds.split('-');return dstr(new Date(+a[0],+a[1]-1,
 function dur(ms){const m=Math.round(ms/60000);if(m<60)return m+' '+t('min');const h=Math.floor(m/60);return h+t('h')+(m%60?' '+(m%60)+' '+t('min'):'')}
 function clock(ms){const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+':'+p2(m):m)+':'+p2(s%60)}
 function ageM(){const b=new Date(S.child.birth),n=new Date();let m=(n.getFullYear()-b.getFullYear())*12+n.getMonth()-b.getMonth();if(n.getDate()<b.getDate())m--;return Math.max(0,m)}
+function NURSE(){return !S.child||ageM()<24}
 function ageTxt(){const m=ageM();if(m<24)return m+' '+t('mo');const y=Math.floor(m/12),r=m%12;return y+' '+t('yr')+(r?' '+r+' '+t('mo'):'')}
 function wakeWin(m){for(const w of WW)if(m<=w[0])return w[1];return 5}
 const overlap=(a,b,s,e)=>Math.max(0,Math.min(b,e)-Math.max(a,s));
@@ -275,7 +276,7 @@ function onboard(){
 function homeTimers(){
  let h='';const run=Object.keys(TM()).filter(k=>TIMER_META[k]);
  run.forEach(k=>{const m=TIMER_META[k];h+=`<div class="card row sp" style="border-left:5px solid var(--pri)"><div><div class="mut">${m[0]} ${t(m[1])} · ${t('running')}</div><div class="big" data-tm="${TT(k)[k].start}">${clock(Date.now()-TT(k)[k].start)}</div></div><div style="width:46%"><button class="btn ok" data-a="stopT" data-v="${k}">${k==='sleep'?'☀️ '+t('wakeUp'):'⏹ '+t('stop')}</button><button class="back" style="width:100%;text-align:center;color:var(--mut)" data-a="cancelT" data-v="${k}">${t('cancelT')}</button></div></div>`});
- h+='<div class="grid" style="grid-template-columns:repeat(5,1fr)">'+Object.keys(TIMER_META).map(k=>{const m=TIMER_META[k],on=!!TT(k)[k];return `<button class="tile ${on?'run':''}" data-a="${on?'stopT':'startT'}" data-v="${k}"><b>${m[0]}</b>${k==='sleep'?(on?t('wakeUp'):t('sleepStart')):t(m[1])}</button>`}).join('')+'</div>';
+ const TK=Object.keys(TIMER_META).filter(k=>NURSE()||!['nL','nR','pump'].includes(k));h+='<div class="grid" style="grid-template-columns:repeat('+TK.length+',1fr)">'+TK.map(k=>{const m=TIMER_META[k],on=!!TT(k)[k];return `<button class="tile ${on?'run':''}" data-a="${on?'stopT':'startT'}" data-v="${k}"><b>${m[0]}</b>${k==='sleep'?(on?t('wakeUp'):t('sleepStart')):t(m[1])}</button>`}).join('')+'</div>';
  return h;
 }
 function home(){
@@ -297,7 +298,7 @@ function home(){
  return h+`<div class="disc">${t('disc')}</div>`;
 }
 function addPage(){
- const items=[['sleep','🌙'],['feed','🍼'],['diaper','💧'],['pump','🥛'],['med','💊'],['temp','🌡️'],['growth','📏'],['act','⭐']];
+ const items=[['sleep','🌙'],['feed','🍼'],['diaper','💧'],['pump','🥛'],['med','💊'],['temp','🌡️'],['growth','📏'],['act','⭐']].filter(i=>NURSE()||i[0]!=='pump');
  return kidsBar()+`<h1>${t('add')}</h1><div class="grid" style="margin-top:12px">`+items.map(i=>`<button class="tile" data-a="open" data-v="${i[0]}"><b>${i[1]}</b>${t(i[0])}</button>`).join('')+'</div>';
 }
 function tl(ds,h,labels){
@@ -327,7 +328,7 @@ function reports(){
   h+=`<div class="card"><table><tr><th></th><th>🌙</th><th>🍼</th><th>💧</th></tr>`+days.map((d,i)=>{const ls=logsOn(d),s=dayStart(d),e=s+864e5;return `<tr><td>${d.slice(5)}</td><td>${sp[i][0]+sp[i][1]?dur(sp[i][0]+sp[i][1]):'—'}</td><td>${ls.filter(l=>l.type==='feed'&&l.start>=s&&l.start<e).length}</td><td>${ls.filter(l=>l.type==='diaper'&&l.start>=s&&l.start<e).length}</td></tr>`}).join('')+'</table></div>';
  }
  if(ui.sub==='list'){
-  const types=['all','sleep','feed','diaper','pump','med','temp','growth','act'];
+  const types=['all','sleep','feed','diaper','pump','med','temp','growth','act'].filter(k=>NURSE()||k!=='pump');
   h+='<div>'+types.map(k=>`<span class="chip ${ui.filter===k?'on':''}" data-a="filter" data-v="${k}">${t(k)}</span>`).join('')+'</div>';
   const all=LOGS().filter(l=>ui.filter==='all'||l.type===ui.filter).sort((a,b)=>b.start-a.start).slice(0,100);
   h+='<div class="card">'+(all.length?all.map(l=>logRow(l,1)).join(''):`<span class="mut">${t('empty')}</span>`)+'</div>';
@@ -415,7 +416,7 @@ function sheetHTML(){
  if(ty==='sleep')h+=`<label>${t('from')}</label>${DTP('f_s',V('f_s',dtl(Date.now()-36e5)))}<label>${t('to')}</label>${DTP('f_e',V('f_e',now))}`;
  else{
   if(ty==='feed'){
-   h+='<div class="tabs">'+['nurse','bottle','solid'].map(m=>`<button class="${sh.mode===m?'on':''}" data-a="mode" data-v="${m}">${t(m)}</button>`).join('')+'</div>';
+   h+='<div class="tabs">'+['nurse','bottle','solid'].filter(m=>NURSE()||m==='solid').map(m=>`<button class="${sh.mode===m?'on':''}" data-a="mode" data-v="${m}">${t(m)}</button>`).join('')+'</div>';
    if(sh.mode==='nurse')h+=`<label>${t('side')}</label>`+chips([['L',t('L')],['R',t('R')],['B',t('B')]],'side',sh.side)+`<label>${t('minQ')}</label><input type="number" id="f_min" inputmode="numeric" value="${V('f_min',10)}">`;
    if(sh.mode==='bottle')h+=`<label>${t('mlQ')}</label><input type="number" id="f_ml" inputmode="numeric" value="${V('f_ml',120)}">`+chips([['milk',t('milk')],['formula',t('formula')]],'bk',sh.bk);
    if(sh.mode==='solid')h+=`<label>${t('foods')}</label>`+chips(FOODS.map((f,i)=>[i,f[R()]]),'foods',sh.foods,1)+`<div class="mut">${t('allergen')}</div>`;
@@ -434,7 +435,7 @@ function sheetHTML(){
 }
 function capture(){document.querySelectorAll('[id^=f_],[id^=ob_],[id^=pw_]').forEach(el=>{ui.vals[el.id]=el.value})}
 const num=id=>{const v=parseFloat(ui.vals[id]);return isNaN(v)?0:v};
-function openSheet(ty,extra){ui.vals={};ui.err='';ui.sheet=Object.assign({type:ty,mode:'nurse',side:'L',bk:'milk',foods:[],dk:'diaper',what:'pee',ak:'bath'},extra||{});render()}
+function openSheet(ty,extra){ui.vals={};ui.err='';ui.sheet=Object.assign({type:ty,mode:NURSE()?'nurse':'solid',side:'L',bk:'milk',foods:[],dk:'diaper',what:'pee',ak:'bath'},extra||{});render()}
 function openEdit(id){
  const l=S.logs.find(x=>x.id===id);if(!l)return;const d=l.d||{};
  openSheet(l.type,{edit:id,mode:d.mode||'nurse',side:d.side||'L',bk:d.kind||'milk',foods:(d.foods||[]).slice(),dk:d.kind||'diaper',what:d.what||'pee',ak:d.kind||'bath'});
@@ -471,6 +472,7 @@ function aiReply(q){
  q=q.toLowerCase();const ru=R(),m=ageM(),w=wakeWin(m),ds=dstr(Date.now());
  const need=m<4?'14-17':m<12?'12-15':'11-14';
  if(/uxl|uyqu|сон|спит|спать|sleep/.test(q))return ru?`В этом возрасте малышу обычно нужно около ${need} часов сна в сутки, окно бодрствования ~${w} ч. Сегодня записано: ${dur(sleepOn(ds))}. Подробнее — «Режим дня» в разделе «Ещё». Если сон резко изменился, спросите педиатра.`:`Shu yoshda bolaga sutkada taxminan ${need} soat uyqu kerak, uyg'oq turish ~${w} soat. Bugun yozilgan: ${dur(sleepOn(ds))}. Batafsil: «Yana» → «Kun tartibi». Uyqu keskin o'zgarsa, shifokordan so'rang.`;
+ if(!NURSE()&&/emiz|sut|грудь|кормл|молок|breast/.test(q))return ru?'Для малыша этого возраста лучше обсудить питание и режим дня. Разделы «Ещё» → «Режим дня» и «Дневник прикорма» помогут. Конкретный план обсудите с педиатром.':'Shu yoshdagi bola uchun ovqatlanish va kun tartibiga e\'tibor bering. «Yana» bo\'limidagi «Kun tartibi» va «Ovqat daftari» yordam beradi. Aniq reja uchun shifokorga murojaat qiling.';
  if(/ovqat|sut|emiz|ем|корм|прикорм|еда|solid/.test(q))return ru?'Прикорм обычно вводят с 6 месяцев, по одному новому продукту, наблюдая за реакцией (см. «Дневник прикорма»). Аллергены вводите осторожно. Конкретный план обсудите с педиатром.':'Qattiq ovqat odatda 6 oylikdan boshlanadi: bir vaqtda bitta yangi mahsulot, reaksiyani kuzatib («Ovqat daftari»). Allergenlarni ehtiyotkorlik bilan kiriting. Aniq reja uchun shifokorga murojaat qiling.';
  if(/harorat|isitma|темп|жар|лихорад|fever/.test(q))return ru?'Температура 38°C и выше, особенно у малыша младше 3 месяцев, — повод сразу обратиться к врачу. Не давайте лекарства без назначения врача.':'Harorat 38°C va undan yuqori bo\'lsa, ayniqsa 3 oylikdan kichik bolada, darhol shifokorga murojaat qiling. Dorini shifokor aytmasdan bermang.';
  if(/taglik|подгуз|pee|siydik|najas/.test(q))return ru?'В среднем младенцы мочатся 6+ раз в день. Если подгузники резко стали сухими, малыш вялый или вы волнуетесь — обратитесь к врачу.':'Chaqaloqlar odatda kuniga 6 va undan ko\'p marta siyadi. Taglik keskin quruq bo\'lsa yoki bola holsiz bo\'lsa, shifokorga murojaat qiling.';
