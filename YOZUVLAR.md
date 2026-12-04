@@ -4,7 +4,7 @@ Sahoba talabi (2026-11-26): dasturdagi bo'limlar bolaning yoshiga qarab o'zgaris
 Masalan, 4 yoshli bolada emizish haqidagi narsalar chiqmasin. Uyqu haqidagi narsalar qolsin.
 Hozir hech narsa o'zgartirilmaydi, "qo'y" deganda kodga kiritiladi.
 
-## 1. Emizish, sog'ish, shisha (2 yoshdan = 24 oydan keyin yashirish)
+## 1. Emizish, sog'ish, shisha (2 yoshdan = 24 oydan keyin yashirish) — BAJARILDI 2026-12-04 (tezkor tugmalar, Yozish menyusi, filtr, Ovqat varag'i, AI javobi)
 - Bosh sahifadagi taymerlar: `nL`, `nR` (chap/o'ng emizish), `pump` (sog'ish)
 - Yozuv turlari va filtr: `nurse`, `pump`, `bottle` (shisha)
 - "Ovqat" bo'limi: faqat qattiq ovqat (`solid`) va ichimlik qolsin
